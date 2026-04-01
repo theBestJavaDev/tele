@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web Teleprompter</title>
+    <title>Downward Teleprompter</title>
     <style>
         :root {
             --bg-color: #111;
             --text-color: #ffffff;
-            --accent-color: #2ecc71;
+            --accent-color: #3498db;
         }
 
         body, html {
@@ -17,11 +17,11 @@
             height: 100%;
             background-color: var(--bg-color);
             color: var(--text-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Helvetica', sans-serif;
             overflow: hidden;
         }
 
-        /* Setup Screen */
+        /* Input Screen */
         #setup-screen {
             display: flex;
             flex-direction: column;
@@ -29,35 +29,32 @@
             justify-content: center;
             height: 100vh;
             padding: 20px;
-            box-sizing: border-box;
         }
 
         textarea {
             width: 80%;
-            height: 60%;
+            height: 50%;
             background: #222;
             color: #fff;
             border: 2px solid #444;
             padding: 20px;
-            font-size: 1.1rem;
-            border-radius: 8px;
-            resize: none;
-        }
-
-        .controls-row {
-            margin-top: 20px;
-        }
-
-        button {
-            padding: 12px 30px;
             font-size: 1.2rem;
+            border-radius: 10px;
+        }
+
+        button#start-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.5rem;
             cursor: pointer;
             background-color: var(--accent-color);
             border: none;
             color: white;
-            border-radius: 5px;
-            font-weight: bold;
+            border-radius: 8px;
+            transition: transform 0.2s;
         }
+
+        button#start-btn:hover { transform: scale(1.05); }
 
         /* Prompter Screen */
         #prompter-screen {
@@ -65,57 +62,59 @@
             height: 100vh;
             width: 100%;
             overflow-y: scroll;
-            scrollbar-width: none; /* Firefox */
-            -ms-overflow-style: none;  /* IE 10+ */
+            scrollbar-width: none; 
         }
 
-        #prompter-screen::-webkit-scrollbar {
-            display: none; /* Chrome/Safari */
-        }
+        #prompter-screen::-webkit-scrollbar { display: none; }
 
         #scroll-content {
-            padding: 40vh 10% 80vh 10%;
-            line-height: 1.5;
+            /* Large padding at the top so text starts "above" the view */
+            padding: 5vh 10% 90vh 10%; 
+            line-height: 1.6;
             text-align: center;
+            font-weight: bold;
         }
 
-        /* Floating UI during prompting */
+        /* Controls Overlay */
         #overlay-ui {
             display: none;
             position: fixed;
             bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(0,0,0,0.8);
-            padding: 15px 25px;
+            background: rgba(0,0,0,0.85);
+            padding: 10px 25px;
             border-radius: 50px;
-            border: 1px solid #444;
+            border: 1px solid #555;
             gap: 20px;
             align-items: center;
             z-index: 100;
         }
 
-        .ui-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        label { font-size: 0.8rem; text-transform: uppercase; color: #aaa; }
-
-        .mirrored {
-            transform: scaleX(-1);
+        .ui-group { display: flex; align-items: center; gap: 10px; }
+        label { font-size: 0.7rem; text-transform: uppercase; color: #999; }
+        
+        .control-btn {
+            padding: 5px 15px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
         }
     </style>
 </head>
 <body>
 
     <div id="setup-screen">
-        <h1>Teleprompter Tool</h1>
-        <textarea id="text-input" placeholder="Paste your script here..."></textarea>
-        <div class="controls-row">
-            <button onclick="startPrompter()">START PROMPTING</button>
-        </div>
+        <h1 style="color: var(--accent-color)">Downward Prompter</h1>
+        <textarea id="text-input" placeholder="Paste your script here...">This text will now automatically slide DOWN the screen.
+
+You can adjust the speed using the slider at the bottom.
+
+Press Space to pause or play at any time.
+
+Happy speaking!</textarea>
+        <button id="start-btn" onclick="startPrompter()">START SCROLLING</button>
     </div>
 
     <div id="prompter-screen" onclick="toggleScroll()">
@@ -125,14 +124,13 @@
     <div id="overlay-ui">
         <div class="ui-group">
             <label>Speed</label>
-            <input type="range" id="speed-slider" min="0" max="10" step="0.5" value="2">
+            <input type="range" id="speed-slider" min="0" max="15" step="0.5" value="3">
         </div>
         <div class="ui-group">
             <label>Size</label>
-            <input type="range" id="size-slider" min="20" max="150" value="60">
+            <input type="range" id="size-slider" min="30" max="150" value="70">
         </div>
-        <button onclick="toggleMirror()" style="padding: 5px 15px; font-size: 0.9rem; background: #444;">Mirror</button>
-        <button onclick="stopPrompter()" style="padding: 5px 15px; font-size: 0.9rem; background: #e74c3c;">Exit</button>
+        <button class="control-btn" onclick="stopPrompter()" style="background: #e74c3c; color: white;">Exit</button>
     </div>
 
     <script>
@@ -149,67 +147,64 @@
         let animationFrame;
 
         function startPrompter() {
-            const text = textInput.value.trim() || "Please enter some text to begin.";
+            const text = textInput.value.trim() || "No text provided.";
             scrollContent.innerText = text;
             
             setupScreen.style.display = 'none';
             prompterScreen.style.display = 'block';
             overlayUi.style.display = 'flex';
             
-            // Initial style setup
+            // Set initial font size
             scrollContent.style.fontSize = sizeSlider.value + 'px';
-            prompterScreen.scrollTop = 0;
-            scrollPos = 0;
-            isScrolling = false;
-        }
-
-        function stopPrompter() {
-            cancelAnimationFrame(animationFrame);
-            setupScreen.style.display = 'flex';
-            prompterScreen.style.display = 'none';
-            overlayUi.style.display = 'none';
-        }
-
-        function toggleScroll() {
-            isScrolling = !isScrolling;
-            if (isScrolling) {
+            
+            // To scroll DOWN, we actually start at the bottom of the container
+            // and move the scrollbar UP.
+            setTimeout(() => {
+                scrollPos = prompterScreen.scrollHeight;
+                prompterScreen.scrollTop = scrollPos;
+                isScrolling = true;
                 step();
-            } else {
-                cancelAnimationFrame(animationFrame);
-            }
+            }, 100);
         }
 
         function step() {
             if (!isScrolling) return;
             
             const speed = parseFloat(speedSlider.value);
-            if (speed > 0) {
-                scrollPos += speed / 2;
-                prompterScreen.scrollTop = scrollPos;
-            }
             
-            animationFrame = requestAnimationFrame(step);
+            // Subtracting from scrollPos moves the content DOWN visually
+            if (scrollPos > 0) {
+                scrollPos -= speed / 2;
+                prompterScreen.scrollTop = scrollPos;
+                animationFrame = requestAnimationFrame(step);
+            } else {
+                isScrolling = false;
+            }
         }
 
-        // Real-time Font Size Update
+        function toggleScroll() {
+            isScrolling = !isScrolling;
+            if (isScrolling) step();
+        }
+
+        function stopPrompter() {
+            isScrolling = false;
+            cancelAnimationFrame(animationFrame);
+            setupScreen.style.display = 'flex';
+            prompterScreen.style.display = 'none';
+            overlayUi.style.display = 'none';
+        }
+
+        // Live Font Resize
         sizeSlider.addEventListener('input', () => {
             scrollContent.style.fontSize = sizeSlider.value + 'px';
         });
 
-        function toggleMirror() {
-            scrollContent.classList.toggle('mirrored');
-        }
-
-        // Keyboard Shortcuts
+        // Keyboard Space to Toggle
         window.addEventListener('keydown', (e) => {
-            if (prompterScreen.style.display === 'block') {
-                if (e.code === 'Space') {
-                    e.preventDefault();
-                    toggleScroll();
-                }
-                if (e.code === 'Escape') {
-                    stopPrompter();
-                }
+            if (e.code === 'Space' && prompterScreen.style.display === 'block') {
+                e.preventDefault();
+                toggleScroll();
             }
         });
     </script>
